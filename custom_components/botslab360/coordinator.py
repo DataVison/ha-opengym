@@ -32,6 +32,7 @@ STATUS_TYPE = 20001
 PATH_TYPE = 21011
 MAP_REFRESH_SECONDS = 1800
 NETWORK_REFRESH_SECONDS = 1800
+NETWORK_TYPE = 21019
 
 
 @dataclass
@@ -84,7 +85,7 @@ class Botslab360Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Sélection temporaire de pièces pour un nettoyage groupé (non persistée)
         self.room_selection: set[int] = set()
         # Infos réseau (interrogées rarement)
-        self.network = None
+        self.network: dict[str, Any] = {}
         self.network_updated = 0.0
 
     def room_setting(self, room_id: int, attr: str):
@@ -126,23 +127,15 @@ class Botslab360Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     # ---------- réseau ----------
     async def async_refresh_network(self) -> None:
-        try:
-            async with self.lock:
-                self.network = await self.client.get_network_info(self.device, timeout=20)
-            self.network_updated = time.monotonic()
-            self.async_update_listeners()
-        except Exception as err:  # noqa: BLE001 - facultatif
-            _LOGGER.debug("Infos réseau indisponibles : %r", err)
-            self.network_updated = time.monotonic()  # ne pas réessayer en boucle
+        """Demande 21019 ; la réponse brute arrive par le canal push (_handle_event).
 
-    async def async_clean_rooms(self, ids: list[int]) -> None:
-        self.mark_started()
-        await self.async_command(
-            lambda: self.client.clean_rooms(self.device, ids, room_settings=self.room_settings(ids)),
-            refresh_delay=8,
-        )
+        On n'utilise pas client.get_network_info() : la librairie 0.7.0 rejette
+        la réponse du S6 (« compileVer is invalid »).
+        """
+        self.network_updated = time.monotonic()
+        with suppress(Exception):
+            await self._send(NETWORK_TYPE, "")
 
-    # ---------- état dérivé ----------
     @property
     def mode(self) -> str:
         return str((self.data or {}).get("mode") or "").lower()
@@ -313,10 +306,15 @@ class Botslab360Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not isinstance(item, dict):
                 continue
             itype, data = str(item.get("infoType")), item.get("data")
+            if isinstance(data, str):
+                data = load_protocol(data)
             if not isinstance(data, dict):
                 continue
             if itype == str(STATUS_TYPE):
                 self._apply_status(data)
+                changed = True
+            elif itype == str(NETWORK_TYPE):
+                self.network = data
                 changed = True
             elif itype == str(PATH_TYPE):
                 if self._path_logs < 3:
