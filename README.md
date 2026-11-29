@@ -32,3 +32,10 @@ Configuration : coller le contenu du fichier de jetons (`q`, `t`, `backend`).
 Le protocole 360 n'est pas documenté. Toute structure du message de carte qui ressemble
 à `smartArea` (objets avec `vertexs`) est lue comme zone : 2 sommets = mur virtuel,
 3+ = zone. L'attribut `cles_carte` liste les clés reçues pour affiner la détection.
+
+## Librairie et protocole
+
+Dépendance : `botslab360==0.7.0` ([source](https://github.com/placix/python-botslab360)).
+Voir [docs/botslab360-librairie.md](docs/botslab360-librairie.md) pour la compatibilité
+des versions, les `infoType` connus, les champs de la carte et ce qui manque encore
+(cartes sauvegardées, zones interdites).
