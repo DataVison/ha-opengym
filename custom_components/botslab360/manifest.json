@@ -1,0 +1,12 @@
+{
+  "domain": "botslab360",
+  "name": "Robo balayeuse (360 / Botslab)",
+  "codeowners": ["@Mabaq"],
+  "config_flow": true,
+  "documentation": "https://github.com/DataVison/ha-opengym",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/DataVison/ha-opengym/issues",
+  "requirements": ["botslab360", "Pillow"],
+  "version": "0.2.0"
+}
