@@ -105,6 +105,9 @@ class Botslab360Vacuum(Botslab360Entity, StateVacuumEntity):
             await c.async_refresh_map()
             c.async_update_listeners()
             return
+        if command == "clean_selection":
+            await c.async_clean_selection()
+            return
         if command != "clean_rooms":
             raise HomeAssistantError(f"Commande inconnue : {command}")
         rooms = params.get("rooms") if isinstance(params, dict) else params

@@ -10,6 +10,10 @@ Intégration personnalisée (`custom_components/botslab360`) basée sur la bibli
 - Carte en direct (entité image + caméra compatible xiaomi-vacuum-map-card), 4 styles
 - Position, pièce actuelle, trajet, batterie, surfaces, durées
 - Noms de pièces personnalisables (entités texte)
+- **v0.3** : nettoyage de plusieurs pièces (interrupteurs « Sélection … », boutons
+  « Nettoyer la sélection » / « Effacer la sélection », capteur « Pièces sélectionnées »),
+  réglages par pièce (aspiration, passages, niveau d'eau ; « Par défaut » = réglage global),
+  capteur « Serpillière installée », infos réseau (signal, SSID, IP, versions)
 - **v0.2** : zones interdites et murs virtuels dessinés en rouge sur la carte,
   attributs `zones_interdites`, `carte_id` et `cles_carte` sur l'aspirateur
 
@@ -25,6 +29,7 @@ Configuration : coller le contenu du fichier de jetons (`q`, `t`, `backend`).
 | Commande | Paramètres |
 |---|---|
 | `clean_rooms` | `{"rooms": [0, 2]}` |
+| `clean_selection` | — (pièces cochées) |
 | `refresh_map` | — |
 
 ## Zones interdites (v0.2)

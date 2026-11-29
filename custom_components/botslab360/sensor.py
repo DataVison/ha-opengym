@@ -35,6 +35,10 @@ def _raw(key: str) -> Callable:
     return lambda c: (c.data or {}).get(key)
 
 
+def _net(attr: str) -> Callable:
+    return lambda c: getattr(c.network, attr, None) if c.network else None
+
+
 @dataclass(frozen=True, kw_only=True)
 class Desc(SensorEntityDescription):
     value: Callable[[Any], Any]
@@ -66,6 +70,18 @@ SENSORS = (
     Desc(key="error_code", name="Code d'erreur", icon="mdi:alert-circle-outline", entity_category=DIAG, value=lambda c: c.error_code),
     Desc(key="path_points", name="Points du trajet", icon="mdi:vector-polyline", entity_category=DIAG,
          state_class=SensorStateClass.MEASUREMENT, value=lambda c: len(c.path)),
+    Desc(key="selection", name="Pièces sélectionnées", icon="mdi:checkbox-multiple-marked-outline",
+         value=lambda c: ", ".join(r.name for r in c.rooms if r.id in c.room_selection) or "Aucune"),
+    # Réseau (get_network_info, toutes les 30 min à la base)
+    Desc(key="wifi_rssi", name="Signal Wi-Fi", icon="mdi:wifi", entity_category=DIAG,
+         device_class=SensorDeviceClass.SIGNAL_STRENGTH, native_unit_of_measurement="dBm",
+         state_class=SensorStateClass.MEASUREMENT, value=_net("rssi")),
+    Desc(key="wifi_station_signal", name="Signal Wi-Fi (brut)", icon="mdi:wifi", entity_category=DIAG,
+         state_class=SensorStateClass.MEASUREMENT, value=_net("station_signal")),
+    Desc(key="wifi_ssid", name="Réseau Wi-Fi", icon="mdi:wifi-settings", entity_category=DIAG, value=_net("station_ssid")),
+    Desc(key="ip", name="Adresse IP", icon="mdi:ip-network", entity_category=DIAG, value=_net("station_ip")),
+    Desc(key="mcu_version", name="Version MCU", icon="mdi:chip", entity_category=DIAG, value=_net("mcu_version")),
+    Desc(key="firmware", name="Version logicielle", icon="mdi:package-variant", entity_category=DIAG, value=_net("compile_version")),
 )
 
 

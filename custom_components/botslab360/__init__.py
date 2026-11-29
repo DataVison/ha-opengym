@@ -14,7 +14,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from .api import build_client, is_auth_error
 from .coordinator import Botslab360Coordinator, Botslab360RuntimeData
 
-PLATFORMS = [Platform.VACUUM, Platform.SENSOR, Platform.BUTTON, Platform.IMAGE, Platform.CAMERA, Platform.SELECT, Platform.SWITCH, Platform.TEXT]
+PLATFORMS = [Platform.VACUUM, Platform.BINARY_SENSOR, Platform.SENSOR, Platform.BUTTON, Platform.IMAGE, Platform.CAMERA, Platform.SELECT, Platform.SWITCH, Platform.TEXT]
 
 type Botslab360ConfigEntry = ConfigEntry[Botslab360RuntimeData]
 

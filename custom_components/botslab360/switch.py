@@ -14,7 +14,36 @@ from .entity import Botslab360Entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
-    async_add_entities(Botslab360MopOnly(c) for c in entry.runtime_data.coordinators.values())
+    entities: list[SwitchEntity] = []
+    for c in entry.runtime_data.coordinators.values():
+        entities.append(Botslab360MopOnly(c))
+        entities.extend(Botslab360RoomSelect(c, room) for room in c.rooms)
+    async_add_entities(entities)
+
+
+class Botslab360RoomSelect(Botslab360Entity, SwitchEntity):
+    """Ajoute / retire une pièce de la sélection du nettoyage groupé (non persisté)."""
+
+    _attr_icon = "mdi:checkbox-marked-outline"
+
+    def __init__(self, coordinator, room) -> None:
+        super().__init__(coordinator, f"room_select_{room.id}")
+        self._room_id = room.id
+        self._default = room.default_name
+
+    @property
+    def name(self) -> str:
+        return f"Sélection {self.coordinator.room_names.get(self._room_id) or self._default}"
+
+    @property
+    def is_on(self) -> bool:
+        return self._room_id in self.coordinator.room_selection
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.coordinator.toggle_room(self._room_id, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.coordinator.toggle_room(self._room_id, False)
 
 
 class Botslab360MopOnly(Botslab360Entity, SwitchEntity, RestoreEntity):

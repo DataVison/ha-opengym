@@ -15,7 +15,31 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddC
     for c in entry.runtime_data.coordinators.values():
         entities.extend(Botslab360RoomButton(c, room) for room in c.rooms)
         entities.append(Botslab360MapButton(c))
+        entities.append(Botslab360StartSelection(c))
+        entities.append(Botslab360ClearSelection(c))
     async_add_entities(entities)
+
+
+class Botslab360StartSelection(Botslab360Entity, ButtonEntity):
+    _attr_icon = "mdi:play-box-multiple"
+    _attr_name = "Nettoyer la sélection"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "clean_selection")
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_clean_selection()
+
+
+class Botslab360ClearSelection(Botslab360Entity, ButtonEntity):
+    _attr_icon = "mdi:checkbox-multiple-blank-outline"
+    _attr_name = "Effacer la sélection"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "clear_selection")
+
+    async def async_press(self) -> None:
+        self.coordinator.clear_selection()
 
 
 class Botslab360RoomButton(Botslab360Entity, ButtonEntity):

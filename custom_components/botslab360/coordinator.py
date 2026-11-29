@@ -31,6 +31,7 @@ _LOGGER = logging.getLogger(__name__)
 STATUS_TYPE = 20001
 PATH_TYPE = 21011
 MAP_REFRESH_SECONDS = 1800
+NETWORK_REFRESH_SECONDS = 1800
 
 
 @dataclass
@@ -78,12 +79,61 @@ class Botslab360Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.clean_water = 2
         self.map_style = "plan"
         self.room_names: dict[int, str] = {}  # noms personnalisés (entités text)
+        # Réglages propres à une pièce (None = réglage global des entités « (pièces) »)
+        self.room_cfg: dict[int, dict[str, object]] = {}
+        # Sélection temporaire de pièces pour un nettoyage groupé (non persistée)
+        self.room_selection: set[int] = set()
+        # Infos réseau (interrogées rarement)
+        self.network = None
+        self.network_updated = 0.0
+
+    def room_setting(self, room_id: int, attr: str):
+        value = self.room_cfg.get(room_id, {}).get(attr)
+        return getattr(self, attr) if value is None else value
+
+    def set_room_setting(self, room_id: int, attr: str, value) -> None:
+        self.room_cfg.setdefault(room_id, {})[attr] = value
 
     def room_settings(self, ids: list[int]) -> dict:
         from botslab360 import RoomCleaningSettings
 
-        s = RoomCleaningSettings(clean_times=self.clean_times, fan_mode=self.clean_fan, water_pump=self.clean_water)
-        return {i: s for i in ids}
+        return {
+            i: RoomCleaningSettings(
+                clean_times=self.room_setting(i, "clean_times"),
+                fan_mode=self.room_setting(i, "clean_fan"),
+                water_pump=self.room_setting(i, "clean_water"),
+            )
+            for i in ids
+        }
+
+    # ---------- sélection de pièces ----------
+    def toggle_room(self, room_id: int, selected: bool) -> None:
+        (self.room_selection.add if selected else self.room_selection.discard)(room_id)
+        self.async_update_listeners()
+
+    def clear_selection(self) -> None:
+        self.room_selection.clear()
+        self.async_update_listeners()
+
+    async def async_clean_selection(self) -> None:
+        valid = {r.id for r in self.rooms}
+        ids = sorted(i for i in self.room_selection if i in valid)
+        if not ids:
+            from homeassistant.exceptions import HomeAssistantError
+
+            raise HomeAssistantError("Aucune pièce sélectionnée")
+        await self.async_clean_rooms(ids)
+
+    # ---------- réseau ----------
+    async def async_refresh_network(self) -> None:
+        try:
+            async with self.lock:
+                self.network = await self.client.get_network_info(self.device, timeout=20)
+            self.network_updated = time.monotonic()
+            self.async_update_listeners()
+        except Exception as err:  # noqa: BLE001 - facultatif
+            _LOGGER.debug("Infos réseau indisponibles : %r", err)
+            self.network_updated = time.monotonic()  # ne pas réessayer en boucle
 
     async def async_clean_rooms(self, ids: list[int]) -> None:
         self.mark_started()
@@ -221,6 +271,9 @@ class Botslab360Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                         if now - self.map_updated > MAP_REFRESH_SECONDS and not self.is_active:
                             self.map_updated = now
                             self.hass.async_create_task(self.async_refresh_map())
+                        if now - self.network_updated > NETWORK_REFRESH_SECONDS and not self.is_active:
+                            self.network_updated = now
+                            self.hass.async_create_task(self.async_refresh_network())
             except asyncio.CancelledError:
                 raise
             except Exception as err:  # noqa: BLE001 - on veut survivre à tout
